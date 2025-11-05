@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  ollama:
+    image: ollama/ollama
+    # Ollama needs a volume to store the downloaded models permanently
+    volumes:
+      - ./ollama_data:/root/.ollama
+    # We expose the port for the WebUI to connect to it internally
+    ports:
+      - "11434:11434"
+    restart: always
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    # Ensure Open WebUI starts only after Ollama is ready
+    depends_on:
+      - ollama
+    # WebUI needs a volume for user data, settings, and chat history
+    volumes:
+      - ./webui_data:/app/backend/data
+    environment:
+      # CRITICAL: Connects WebUI to the Ollama service using its internal name
+      - OLLAMA_BASE_URL=http://ollama:11434
+    # Expose the WebUI port (the one users will access)
+    ports:
+      - "8080:8080"
+    restart: always
